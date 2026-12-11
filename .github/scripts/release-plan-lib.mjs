@@ -5,6 +5,7 @@ export const PACKAGE_SPECS = [
     workspace: null,
     packageJson: "package.json",
     ownsFile(file) {
+      if (file.startsWith("shared/") || file === "scripts/sync-factory-config.mjs") return true;
       if (file.startsWith("packages/")) return false;
       if (file.startsWith(".github/")) return false;
       if (file.startsWith("test/")) return false;
@@ -29,6 +30,7 @@ export const PACKAGE_SPECS = [
     workspace: "packages/merge-steward",
     packageJson: "packages/merge-steward/package.json",
     ownsFile(file) {
+      if (file.startsWith("shared/") || file === "scripts/sync-factory-config.mjs") return true;
       return file.startsWith("packages/merge-steward/");
     },
   },
@@ -38,6 +40,7 @@ export const PACKAGE_SPECS = [
     workspace: "packages/review-quill",
     packageJson: "packages/review-quill/package.json",
     ownsFile(file) {
+      if (file.startsWith("shared/") || file === "scripts/sync-factory-config.mjs") return true;
       return file.startsWith("packages/review-quill/");
     },
   },

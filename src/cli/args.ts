@@ -2,6 +2,7 @@ import type { ParsedArgs, ResolvedCommand } from "./command-types.ts";
 import { UnknownCommandError, UnknownFlagsError } from "./errors.ts";
 
 export const KNOWN_COMMANDS = new Set([
+  "factory",
   "version",
   "serve",
   "status",

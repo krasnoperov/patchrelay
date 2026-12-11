@@ -10,3 +10,6 @@ logs/
 *.tgz
 packages/review-quill/eval/results/
 .claude/
+
+# Generated from shared/factory-config.ts for standalone package builds.
+**/src/generated/factory-config.ts

@@ -87,6 +87,21 @@ test("selectPriorReviewThread keeps review continuity across rebases and metadat
   assert.equal(result.candidate.promptFingerprint, "new-prompt");
 });
 
+test("worker policy changes invalidate prior threads while metadata changes preserve continuity", () => {
+  const profiledAttempt = { ...attempt, promptFingerprint: "ofs-v1:worker-a:old-prompt" };
+  const current = "ofs-v1:worker-a:new-prompt";
+  assert.equal(select({ attempt: profiledAttempt, promptFingerprint: current }).kind, "selected");
+  for (const [previous, next] of [
+    [profiledAttempt, "ofs-v1:worker-b:new-prompt"],
+    [profiledAttempt, "new-prompt"],
+    [attempt, current],
+  ] as const) {
+    assert.deepEqual(select({ attempt: previous, promptFingerprint: next }), {
+      kind: "miss", reason: "worker_profile_changed",
+    });
+  }
+});
+
 test("latest different-head lookup returns the newest row for live transcript lookup", () => {
   const store = new SqliteStore(":memory:");
   const older = store.createAttempt({

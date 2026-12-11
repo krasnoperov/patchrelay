@@ -34,13 +34,13 @@
     "review-quill": "dist/index.js"
   },
   "scripts": {
-    "dev": "node --watch --experimental-transform-types src/index.ts",
+    "dev": "node ../../scripts/sync-factory-config.mjs && node --watch --experimental-transform-types src/index.ts",
     "prepack": "pnpm build",
-    "build": "rm -rf dist && tsgo -p tsconfig.json && chmod +x dist/index.js",
-    "eval": "node --experimental-transform-types src/eval/cli.ts",
+    "build": "node ../../scripts/sync-factory-config.mjs && rm -rf dist && tsgo -p tsconfig.json && chmod +x dist/index.js",
+    "eval": "node ../../scripts/sync-factory-config.mjs && node --experimental-transform-types src/eval/cli.ts",
     "start": "node dist/index.js serve",
-    "typecheck": "tsgo -p tsconfig.json --noEmit",
-    "test": "node --experimental-transform-types --test 'test/**/*.test.ts'"
+    "typecheck": "node ../../scripts/sync-factory-config.mjs && tsgo -p tsconfig.json --noEmit",
+    "test": "node ../../scripts/sync-factory-config.mjs && node --experimental-transform-types --test 'test/**/*.test.ts'"
   },
   "dependencies": {
     "fastify": "^5.12.1",
@@ -48,6 +48,7 @@
     "ink": "^7.1.1",
     "pino": "^10.3.1",
     "react": "^19.2.8",
+    "yaml": "^2.9.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

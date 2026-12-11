@@ -76,3 +76,10 @@ test("packageMetadataUrl encodes package names for registry lookups", () => {
   assert.equal(packageMetadataUrl("review-quill"), "https://registry.npmjs.org/review-quill");
   assert.equal(packageMetadataUrl("@scope/pkg"), "https://registry.npmjs.org/%40scope%2Fpkg");
 });
+
+test("shared factory resolver changes release all standalone consumers", () => {
+  for (const spec of PACKAGE_SPECS) {
+    assert.equal(spec.ownsFile("shared/factory-config.ts"), true);
+    assert.equal(spec.ownsFile("scripts/sync-factory-config.mjs"), true);
+  }
+});

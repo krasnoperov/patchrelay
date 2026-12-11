@@ -21,6 +21,7 @@ function rootHelpText(): string {
     "                                                          Create or update a repo config, auto-discover GitHub defaults, and restart the service",
     "  repo list [--json]                                     List attached repositories",
     "  repo show <id> [--json]                                Show one repo config",
+    "  factory inspect --repo-path <path> --commit <sha> [--directory .factory]  Inspect resolved worker profiles as JSON",
     "  doctor [--repo <id>] [--json]                          Validate config, secrets, auth, and required binaries",
     "  service status [--json]                                Show systemd state and local health",
     "  service logs [--lines <count>] [--json]                Show recent journal logs",

@@ -153,3 +153,24 @@ test("CodexAppServerClient routes notifications and unsubscribe stops delivery",
     params: { threadId: "thread-1", turn: { id: "turn-1" } },
   }]);
 });
+
+test("factory models are isolated across concurrent review start and fork requests", async () => {
+  const requests: Array<Record<string, unknown>> = [];
+  const client = new CodexAppServerClient({
+    bin: "codex", args: ["app-server"], model: "installation-model", approvalPolicy: "never", sandboxMode: "read-only",
+  }, {} as never);
+  (client as unknown as { sendRequest: (method: string, params: Record<string, unknown>) => Promise<unknown> }).sendRequest = async (_method, params) => {
+    requests.push(params);
+    return { thread: { id: "profile-thread", turns: [] } };
+  };
+  const worker = { name: "reviewer", hash: "profile-hash", model: "review-model", reasoningEffort: "low" as const, instructions: "Review contracts" };
+  await Promise.all([
+    client.startThread({ cwd: "/tmp/a", worker }),
+    client.forkThread({ threadId: "previous", lastTurnId: "turn", cwd: "/tmp/b", worker }),
+    client.startThread({ cwd: "/tmp/c" }),
+  ]);
+  assert.deepEqual(requests.map((request) => request.model), ["review-model", "review-model", "installation-model"]);
+  assert.equal(requests[0]?.reasoningEffort, "low");
+  assert.equal(requests[1]?.reasoningEffort, "low");
+  assert.equal(requests[2]?.reasoningEffort, undefined);
+});

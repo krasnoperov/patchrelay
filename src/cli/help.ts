@@ -22,6 +22,7 @@ export function rootHelpText(): string {
     "",
     "Core commands:",
     "  init <public-base-url> [--force] [--json]               Bootstrap the machine-level PatchRelay home",
+    "  factory inspect --repo-path <path> --commit <sha> [--directory .factory]  Inspect resolved worker profiles as JSON",
     "  doctor [--json]                                         Check secrets, paths, git, codex, and service reachability",
     "  linear connect [--no-open] [--timeout <seconds>] [--json]  Connect PatchRelay to one Linear workspace",
     "  linear list [--json]                                      List connected Linear workspaces",

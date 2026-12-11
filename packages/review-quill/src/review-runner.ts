@@ -1,3 +1,4 @@
+import type { FactoryWorker } from "./generated/factory-config.ts";
 import type { Logger } from "pino";
 import {
   CodexAppServerClient,
@@ -250,7 +251,10 @@ export class ReviewRunner {
       cwd,
       priorThread,
       options.signal,
-      reviewMode === "native-two-pass" ? context.developerInstructions : undefined,
+      context.factoryWorker
+        ? [context.developerInstructions, context.factoryWorker.instructions, context.factoryProvenance].filter(Boolean).join("\n\n")
+        : reviewMode === "native-two-pass" ? context.developerInstructions : undefined,
+      context.factoryWorker,
     );
     const thread = threadStart.thread;
     this.throwIfReviewRunInterrupted(options.signal, thread.id);
@@ -380,20 +384,22 @@ export class ReviewRunner {
     priorThread: PriorReviewThreadCandidate | undefined,
     signal: AbortSignal | undefined,
     developerInstructions: string | undefined,
+    worker?: FactoryWorker,
   ): Promise<ReviewThreadStart> {
     if (!this.config.codex.forkPriorReviewThread || !priorThread || !this.threadForkAvailable) {
-      const thread = await this.startThreadWithMaterializationRetry(cwd, developerInstructions);
+      const thread = await this.startThreadWithMaterializationRetry(cwd, developerInstructions, worker);
       return { thread, mode: priorThread && this.config.codex.forkPriorReviewThread ? "fresh_fallback" : "fresh" };
     }
     if (!this.codex.forkThread) {
       this.disableThreadForkCapability();
-      return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions), mode: "fresh_fallback" };
+      return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions, worker), mode: "fresh_fallback" };
     }
     try {
       const thread = await this.codex.forkThread({
         threadId: priorThread.threadId,
         lastTurnId: priorThread.lastTurnId,
         cwd,
+        ...(worker ? { worker } : {}),
         ...(developerInstructions ? { developerInstructions } : {}),
       });
       return { thread, mode: "forked" };
@@ -401,11 +407,11 @@ export class ReviewRunner {
       this.throwIfReviewRunInterrupted(signal);
       if (error instanceof CodexJsonRpcError && error.code === -32601) {
         this.disableThreadForkCapability();
-        return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions), mode: "fresh_fallback" };
+        return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions, worker), mode: "fresh_fallback" };
       }
       if (isForkSourceUnavailable(error)) {
         this.logger.debug({ sourceAttemptId: priorThread.sourceAttemptId }, "Prior review thread unavailable; starting a fresh thread");
-        return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions), mode: "fresh_fallback" };
+        return { thread: await this.startThreadWithMaterializationRetry(cwd, developerInstructions, worker), mode: "fresh_fallback" };
       }
       throw error;
     }
@@ -660,11 +666,13 @@ export class ReviewRunner {
   private async startThreadWithMaterializationRetry(
     cwd: string,
     developerInstructions?: string,
+    worker?: FactoryWorker,
   ): Promise<Awaited<ReturnType<CodexRunnerClient["startThread"]>>> {
     for (let attempt = 1; attempt <= CODEX_START_MAX_ATTEMPTS; attempt += 1) {
       try {
         return await this.codex.startThread({
           cwd,
+          ...(worker ? { worker } : {}),
           ...(developerInstructions ? { developerInstructions } : {}),
         });
       } catch (error) {

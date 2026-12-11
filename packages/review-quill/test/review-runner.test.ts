@@ -1271,3 +1271,22 @@ test("ReviewRunner includes the turn error text when a turn fails for non-capaci
     /Review turn ended with status failed: sandbox denied write access/,
   );
 });
+
+test("factory worker instructions augment stable review rules in structured mode", async () => {
+  let captured: Record<string, unknown> | undefined;
+  const fakeCodex = {
+    start: async () => {}, stop: async () => {},
+    startThread: async (options: Record<string, unknown>) => { captured = options; return { id: "thread-structured", turns: [] }; },
+    startTurn: async () => ({ turnId: "turn-1", status: "running" }),
+    readThread: async () => completedTurns([validReviewMessage]),
+  };
+  const runner = new ReviewRunner(minimalConfig(), { warn() {}, info() {}, child: () => ({}) } as never, fakeCodex as never, async () => {});
+  const worker = { name: "reviewer", model: "review-model", hash: "hash", instructions: "Check compatibility" };
+  await runner.review({
+    prompt: "Review this PR", developerInstructions: "Stable review contract",
+    factoryWorker: worker, factoryProvenance: "Factory configuration: hash",
+    workspace: { worktreePath: "/tmp/review" },
+  } as never);
+  assert.deepEqual(captured?.worker, worker);
+  assert.match(String(captured?.developerInstructions), /Stable review contract\n\nCheck compatibility\n\nFactory configuration: hash/);
+});

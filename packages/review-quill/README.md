@@ -121,3 +121,5 @@ Three services, distinct ownership, GitHub as the shared bus:
 - [docs/prompting.md](https://github.com/krasnoperov/patchrelay/blob/main/docs/prompting.md) — how the review prompt is composed
 - [docs/design-docs/review-quill.md](https://github.com/krasnoperov/patchrelay/blob/main/docs/design-docs/review-quill.md) — design rationale
 - [README.md](https://github.com/krasnoperov/patchrelay/blob/main/README.md) — the three-service stack overview
+
+Optional [factory worker profiles](../../docs/factory-profiles.md) use a pinned Git definition. Run `review-quill factory inspect --repo-path <checkout> --commit <sha>` to inspect it before activation.

@@ -60,6 +60,9 @@ export function validateFlags(parsed: ParsedArgs): void {
   const subcommand = parsed.positionals[1];
 
   switch (command) {
+    case "factory":
+      assertKnownFlags(parsed, "root", ["repo-path", "commit", "directory"]);
+      return;
     case "help":
       assertKnownFlags(parsed, "root", []);
       return;

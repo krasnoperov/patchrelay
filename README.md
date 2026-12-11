@@ -138,6 +138,8 @@ See the [merge-steward package README](./packages/merge-steward/README.md) for t
 
 ## Docs
 
+- [Factory worker profiles](docs/factory-profiles.md) — opt-in OFS worker-format configuration, pinned commits, and offline inspection
+
 - [Concepts](./docs/concepts.md) — the shared mental model: two tracks, frozen feature approval, integration workspaces, and exact-SHA landing. Start here.
 - [Blog: patchrelay](https://blog.krasnoperov.me/posts/patchrelay) · [review-quill](https://blog.krasnoperov.me/posts/review-quill) · [merge-steward](https://blog.krasnoperov.me/posts/merge-steward) · [the gates, not the autonomy](https://blog.krasnoperov.me/posts/gates-not-autonomy)
 - [Self-hosting and deployment](./docs/self-hosting.md) — install, ingress, OAuth and GitHub App setup

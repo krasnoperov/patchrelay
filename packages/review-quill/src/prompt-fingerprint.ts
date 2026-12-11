@@ -5,6 +5,7 @@ import type { PullRequestConversationClaim, PullRequestSummary } from "./types.t
 export function buildPromptFingerprint(
   pr: Pick<PullRequestSummary, "title" | "body" | "labels">,
   conversationClaims: PullRequestConversationClaim[] = [],
+  workerHash?: string,
 ): string {
   const payload = {
     v: 2,
@@ -18,5 +19,6 @@ export function buildPromptFingerprint(
       excerpt: claim.excerpt,
     })),
   };
-  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return workerHash ? `ofs-v1:${workerHash}:${fingerprint}` : fingerprint;
 }

@@ -698,3 +698,28 @@ test("CodexAppServerClient sanitizes stderr diagnostics before logging them", as
     await client.stop();
   }
 });
+
+test("factory worker overrides stay scoped to start/resume requests", async () => {
+  const requests: Array<{ method: string; params: Record<string, unknown> }> = [];
+  const client = new CodexAppServerClient({
+    bin: "codex", args: ["app-server"], model: "installation-model", reasoningEffort: "high",
+    developerInstructions: "Stable harness rules", approvalPolicy: "never", sandboxMode: "workspace-write",
+  }, {} as never);
+  (client as unknown as { sendRequest: (method: string, params: Record<string, unknown>) => Promise<unknown> }).sendRequest = async (method, params) => {
+    requests.push({ method, params });
+    return { thread: buildThread("profile-thread") };
+  };
+  const worker = { model: "worker-model", instructions: "Worker procedure" };
+  await client.startThread({ cwd: "/tmp/work", worker });
+  await client.resumeThread("profile-thread", "/tmp/work", worker);
+  await client.startThread({ cwd: "/tmp/other" });
+  for (const request of requests.slice(0, 2)) {
+    assert.equal(request.params.model, "worker-model");
+    assert.equal(request.params.reasoningEffort, null);
+    assert.match(String(request.params.developerInstructions), /Stable harness rules\n\nWorker procedure/);
+    assert.equal(request.params.sandbox, "workspace-write");
+  }
+  assert.equal(requests[2]?.params.model, "installation-model");
+  assert.equal(requests[2]?.params.reasoningEffort, "high");
+  assert.equal(requests[2]?.params.developerInstructions, "Stable harness rules");
+});

@@ -37,8 +37,9 @@ export function revalidatePriorThreadForPrompt(
   candidate: PriorReviewThreadCandidate | undefined,
   promptPr: PullRequestSummary,
   conversationClaims: ReviewContext["promptContext"]["conversationClaims"] = [],
+  workerHash?: string,
 ): PriorReviewThreadCandidate | undefined {
-  return candidate?.promptFingerprint === buildPromptFingerprint(promptPr, conversationClaims) ? candidate : undefined;
+  return candidate?.promptFingerprint === buildPromptFingerprint(promptPr, conversationClaims, workerHash) ? candidate : undefined;
 }
 
 function mergePromptCustomization(
@@ -66,6 +67,7 @@ export async function buildReviewContext(params: {
   logger: Logger;
   selfLogin: string | undefined;
   priorThread?: PriorReviewThreadCandidate;
+  workerHash?: string;
   materialized?: Awaited<ReturnType<typeof materializeReviewWorkspace>>;
 }): Promise<{ context: ReviewContext; dispose: () => Promise<void>; priorThread?: PriorReviewThreadCandidate }> {
   const materialized = params.materialized ?? await (async () => {
@@ -103,6 +105,7 @@ export async function buildReviewContext(params: {
       params.priorThread,
       promptPr,
       promptContext.conversationClaims,
+      params.workerHash,
     );
     const repoPromptCustomization = loadReviewQuillRepoPrompting({
       repoRoot: materialized.workspace.worktreePath,

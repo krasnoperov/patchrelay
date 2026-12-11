@@ -21,6 +21,20 @@ function basePr(overrides: Partial<PullRequestSummary> = {}): PullRequestSummary
   };
 }
 
+test("prior-thread preparation preserves only the selected worker profile", () => {
+  const pr = basePr();
+  const candidate = {
+    sourceAttemptId: 17,
+    threadId: "source-thread",
+    lastTurnId: "source-turn",
+    priorHeadSha: "prior-head",
+    promptFingerprint: buildPromptFingerprint(pr, [], "worker-a"),
+  };
+  assert.equal(revalidatePriorThreadForPrompt(candidate, pr, [], "worker-a"), candidate);
+  assert.equal(revalidatePriorThreadForPrompt(candidate, pr, [], "worker-b"), undefined);
+  assert.equal(revalidatePriorThreadForPrompt(candidate, pr), undefined);
+});
+
 test("resolvePromptPullRequest refreshes title and body when the head is unchanged", async () => {
   const resolved = await resolvePromptPullRequest({
     github: {

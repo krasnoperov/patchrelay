@@ -37,6 +37,7 @@ export interface CodexNotification {
 }
 
 export interface StartThreadOptions {
+  worker?: { model: string; reasoningEffort?: "low" | "medium" | "high"; instructions: string };
   cwd: string;
 }
 
@@ -209,7 +210,16 @@ export class CodexAppServerClient extends EventEmitter {
   }
 
   async startThread(options: StartThreadOptions): Promise<CodexThreadSummary> {
-    return await this.startThreadWithOverrides(options, {});
+    return await this.startThreadWithOverrides(options, this.workerOverrides(options.worker));
+  }
+
+  private workerOverrides(worker: StartThreadOptions["worker"]): ForkThreadOverrides {
+    if (!worker) return {};
+    return {
+      model: worker.model,
+      reasoningEffort: worker.reasoningEffort,
+      developerInstructions: [this.config.developerInstructions, worker.instructions].filter(Boolean).join("\n\n"),
+    };
   }
 
   async startThreadForIssueTriage(): Promise<CodexThreadSummary> {
@@ -260,7 +270,7 @@ export class CodexAppServerClient extends EventEmitter {
     return this.mapThread(response.thread);
   }
 
-  async resumeThread(threadId: string, cwd?: string): Promise<CodexThreadSummary> {
+  async resumeThread(threadId: string, cwd?: string, worker?: StartThreadOptions["worker"]): Promise<CodexThreadSummary> {
     const params: Record<string, unknown> = {
       threadId,
       cwd: cwd ?? null,
@@ -271,6 +281,8 @@ export class CodexAppServerClient extends EventEmitter {
       reasoningEffort: this.config.reasoningEffort ?? null,
       baseInstructions: this.config.baseInstructions ?? null,
       developerInstructions: this.config.developerInstructions ?? null,
+      ...this.workerOverrides(worker),
+      ...(worker ? { reasoningEffort: worker.reasoningEffort ?? null } : {}),
     };
     const response = (await this.sendRequest("thread/resume", params)) as { thread: Record<string, unknown> };
     return this.mapThread(response.thread);

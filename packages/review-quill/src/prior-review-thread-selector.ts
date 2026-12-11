@@ -27,6 +27,11 @@ export function selectPriorReviewThread(input: {
   if (!input.latest) return { kind: "miss", reason: "no_prior_attempt" };
 
   const { attempt, transcript } = input.latest;
+  // Metadata may change between heads, but a worker-policy change must start fresh.
+  const profileHash = (fingerprint: string | undefined) => fingerprint?.startsWith("ofs-v1:") ? fingerprint.split(":")[1] : undefined;
+  if (profileHash(attempt.promptFingerprint) !== profileHash(input.promptFingerprint)) {
+    return { kind: "miss", reason: "worker_profile_changed" };
+  }
   if (attempt.headSha === input.currentHeadSha) return { kind: "miss", reason: "same_head" };
   if (attempt.status !== "completed" || (attempt.conclusion !== "approved" && attempt.conclusion !== "declined")) {
     return { kind: "miss", reason: "prior_not_decisive" };

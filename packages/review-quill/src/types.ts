@@ -1,3 +1,4 @@
+import type { FactoryDefinition, FactoryWorker } from "./generated/factory-config.ts";
 import type { SecretSource } from "./resolve-secret.ts";
 
 export interface ReviewQuillRepositoryConfig {
@@ -45,6 +46,7 @@ export interface CodexAppServerConfig {
 }
 
 export interface ReviewQuillConfig {
+  factory?: FactoryDefinition | undefined;
   server: {
     bind: string;
     port: number;
@@ -229,6 +231,8 @@ export interface PromptContext {
 }
 
 export interface ReviewContext {
+  factoryWorker?: FactoryWorker;
+  factoryProvenance?: string;
   workspaceMode: "checkout";
   workspace: ReviewWorkspace;
   repo: ReviewQuillRepositoryConfig;

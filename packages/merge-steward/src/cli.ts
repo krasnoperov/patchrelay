@@ -1,3 +1,4 @@
+import { inspectFactoryCommand } from "./generated/factory-config.ts";
 import { parseArgs, hasHelpFlag, validateFlags } from "./cli/args.ts";
 import { helpTextFor } from "./cli/help.ts";
 import { writeOutput, writeUsageError } from "./cli/output.ts";
@@ -47,6 +48,9 @@ export async function runCli(argv: string[], options?: RunCliOptions): Promise<n
     }
 
     switch (command) {
+      case "factory":
+        writeOutput(stdout, inspectFactoryCommand(parsed.positionals, parsed.flags));
+        return 0;
       case "serve":
         await (await import("./server.ts")).startMultiServer();
         return 0;
