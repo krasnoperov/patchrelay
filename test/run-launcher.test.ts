@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import pino from "pino";
-import { runPrepareWorktreeHookWithRetries, startTurnAfterInitialGoal } from "../src/run-launcher.ts";
+import { runPrepareWorktreeHookWithRetries, shouldReuseIssueThread, startTurnAfterInitialGoal } from "../src/run-launcher.ts";
 
 const logger = pino({ enabled: false });
+
+test("issue threads resume only under the same worker policy", () => {
+  const base = { existingThreadId: "thread", compactThread: false, resumeThread: true };
+  const previousPrompt = "Factory configuration: old-factory\nFactory commit: old-commit\nWorker: author\nWorker profile: policy-a\n\nImplement the issue.";
+  assert.equal(shouldReuseIssueThread(base), true);
+  assert.equal(shouldReuseIssueThread({ ...base, previousPrompt, workerHash: "policy-a" }), true);
+  assert.equal(shouldReuseIssueThread({ ...base, previousPrompt, workerHash: "policy-b" }), false);
+  assert.equal(shouldReuseIssueThread({ ...base, previousPrompt }), false);
+  assert.equal(shouldReuseIssueThread({ ...base, workerHash: "policy-a" }), false);
+  assert.equal(shouldReuseIssueThread({ ...base, previousPrompt, workerHash: "policy-a", compactThread: true }), false);
+});
 
 test("prepare-worktree hook is retried before launch failure", async () => {
   let attempts = 0;

@@ -1,3 +1,4 @@
+import { inspectFactoryCommand } from "../generated/factory-config.ts";
 import { loadConfig, type ConfigLoadProfile } from "../config.ts";
 import type { AppConfig } from "../types.ts";
 import { getBuildInfo } from "../build-info.ts";
@@ -43,6 +44,9 @@ function getCommandConfigProfile(command: string): ConfigLoadProfile {
 
 function validateFlags(command: string, commandArgs: string[], parsed: ReturnType<typeof parseArgs>): void {
   switch (command) {
+    case "factory":
+      assertKnownFlags(parsed, command, ["repo-path", "commit", "directory"]);
+      return;
     case "version":
       assertKnownFlags(parsed, command, ["json"]);
       return;
@@ -213,6 +217,10 @@ export async function runCli(
       `${helpTextFor(helpTopic)}\n`,
     );
     return 0;
+  }
+  if (command === "factory") {
+    try { writeOutput(stdout, inspectFactoryCommand(parsed.positionals, parsed.flags)); return 0; }
+    catch (error) { writeOutput(stderr, `${error instanceof Error ? error.message : String(error)}\n`); return 1; }
   }
   if (command === "serve") {
     return -1;

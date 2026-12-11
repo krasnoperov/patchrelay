@@ -1,3 +1,4 @@
+import type { FactoryWorker } from "./generated/factory-config.ts";
 import { EventEmitter } from "node:events";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import type { Logger } from "pino";
@@ -48,6 +49,7 @@ export interface CodexAppServerNotification {
 export type CodexAppServerNotificationListener = (notification: CodexAppServerNotification) => void;
 
 export interface StartThreadOptions {
+  worker?: FactoryWorker;
   cwd: string;
   developerInstructions?: string;
 }
@@ -60,6 +62,7 @@ export interface StartTurnOptions {
 }
 
 export interface ForkThreadOptions {
+  worker?: FactoryWorker;
   threadId: string;
   lastTurnId: string;
   cwd: string;
@@ -147,7 +150,8 @@ export class CodexAppServerClient extends EventEmitter {
       approvalPolicy: this.config.approvalPolicy,
       sandbox: this.config.sandboxMode,
       serviceName: this.config.serviceName ?? "review-quill",
-      model: this.config.model ?? null,
+      model: options.worker?.model ?? this.config.model ?? null,
+      ...(options.worker ? { reasoningEffort: options.worker.reasoningEffort ?? null } : {}),
       modelProvider: this.config.modelProvider ?? null,
       ...(options.developerInstructions ? { developerInstructions: options.developerInstructions } : {}),
     })) as { thread: Record<string, unknown> };
@@ -161,7 +165,8 @@ export class CodexAppServerClient extends EventEmitter {
       cwd: options.cwd,
       approvalPolicy: this.config.approvalPolicy,
       sandbox: this.config.sandboxMode,
-      model: this.config.model ?? null,
+      model: options.worker?.model ?? this.config.model ?? null,
+      ...(options.worker ? { reasoningEffort: options.worker.reasoningEffort ?? null } : {}),
       modelProvider: this.config.modelProvider ?? null,
       ...(options.developerInstructions ? { developerInstructions: options.developerInstructions } : {}),
     })) as { thread: Record<string, unknown> };

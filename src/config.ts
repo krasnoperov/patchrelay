@@ -1,3 +1,4 @@
+import { factorySourceSchema, loadFactoryDefinition } from "./generated/factory-config.ts";
 import { accessSync, constants, existsSync, readFileSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { homedir } from "node:os";
@@ -120,6 +121,7 @@ const gitSigningSchema = z.strictObject({
 });
 
 const configSchema = z.strictObject({
+  factory: factorySourceSchema.optional(),
   server: z.object({
     bind: z.string().default("127.0.0.1"),
     port: z.number().int().positive().default(8787),
@@ -600,6 +602,7 @@ export function loadConfig(
   });
 
   const config: AppConfig = {
+    ...(parsed.factory ? { factory: loadFactoryDefinition(parsed.factory, configDir) } : {}),
     server: {
       bind: parsed.server.bind,
       port: parsed.server.port,

@@ -1,0 +1,26 @@
+schemaVersion: "0.1"
+name: Example delivery factory
+codeForges: [github]
+repositories:
+  - owner: example
+    name: app
+workerDefaults:
+  harness:
+    type: codex
+    # Replace with the model already used by your installation.
+    model: replace-with-your-current-model
+    reasoningLevel: high
+x-patchrelay:
+  version: 1
+  workersByRunType:
+    implementation: implementer
+    review_fix: implementer
+    ci_repair: implementer
+    integration_repair: integration-repairer
+x-review-quill:
+  version: 1
+  featureWorker: feature-reviewer
+  integrationWorker: integration-reviewer
+x-merge-steward:
+  version: 1
+  baseBranch: main

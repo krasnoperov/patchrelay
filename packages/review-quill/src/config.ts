@@ -1,3 +1,4 @@
+import { factorySourceSchema, loadFactoryDefinition } from "./generated/factory-config.ts";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -30,6 +31,7 @@ const promptLayerSchema = z.object({
 });
 
 const configSchema = z.object({
+  factory: factorySourceSchema.optional(),
   server: z.object({
     bind: z.string().default("127.0.0.1"),
     port: z.number().int().default(8788),
@@ -200,6 +202,7 @@ export function loadConfig(configPath: string): ReviewQuillConfig {
 
   return {
     ...parsed,
+    factory: parsed.factory ? loadFactoryDefinition(parsed.factory, configDir) : undefined,
     server,
     reconciliation,
     codex,

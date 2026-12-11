@@ -1,3 +1,4 @@
+import { factorySourceSchema, loadFactoryDefinition, type FactoryDefinition } from "./generated/factory-config.ts";
 import { z } from "zod";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -7,6 +8,7 @@ import { getDefaultRuntimeEnvPath, getDefaultServiceEnvPath } from "./runtime-pa
 export const DEFAULT_MERGE_QUEUE_CHECK_NAME = "merge-steward/queue";
 
 export const stewardConfigSchema = z.object({
+  factory: factorySourceSchema.optional(),
   repoId: z.string().min(1),
   repoFullName: z.string().min(1),
   baseBranch: z.string().default("main"),
@@ -62,7 +64,7 @@ export const stewardConfigSchema = z.object({
   webhookSecret: z.string().optional(),
 });
 
-export type StewardConfig = z.infer<typeof stewardConfigSchema>;
+export type StewardConfig = Omit<z.infer<typeof stewardConfigSchema>, "factory"> & { factory?: FactoryDefinition | undefined };
 
 function readEnvFile(filePath: string): Record<string, string> {
   if (!existsSync(filePath)) {
@@ -105,10 +107,15 @@ export function parseConfig(raw: string, options?: { configPath?: string; env?: 
   const parsed = JSON.parse(raw) as unknown;
   const env = options?.env ?? (process.env as Record<string, string | undefined>);
   const config = stewardConfigSchema.parse(parsed);
+  const factory = config.factory ? loadFactoryDefinition(config.factory, path.dirname(options?.configPath ?? path.join(process.cwd(), "config.json"))) : undefined;
+  if (factory && (!factory.repositories.includes(config.repoFullName) || !factory.mergeSteward || factory.mergeSteward.baseBranch !== config.baseBranch)) {
+    throw new Error("Factory Merge Steward repository/baseBranch must match installation configuration");
+  }
   const webhookSecret = config.webhookSecret ?? resolveSecret("merge-steward-webhook-secret", "MERGE_STEWARD_WEBHOOK_SECRET", env);
   const publicBaseUrl = config.server.publicBaseUrl ?? env.MERGE_STEWARD_PUBLIC_BASE_URL ?? undefined;
   return {
     ...config,
+    factory,
     server: {
       ...config.server,
       ...(publicBaseUrl ? { publicBaseUrl } : {}),

@@ -1,3 +1,4 @@
+import { factoryWorker, factoryProvenance, type FactoryDefinition } from "./generated/factory-config.ts";
 import type { Logger } from "pino";
 import type { GitHubClient } from "./github-client.ts";
 import type {
@@ -143,6 +144,7 @@ function integrationPrompt(candidate: IntegrationReviewCandidate, pr: PullReques
 }
 
 export async function executeIntegrationReview(params: {
+  factory?: FactoryDefinition;
   github: GitHubClient;
   runner: ReviewRunner;
   logger: Logger;
@@ -152,6 +154,8 @@ export async function executeIntegrationReview(params: {
   prompting: ReviewContext["promptCustomization"];
   reviewerLogin?: string;
 }): Promise<void> {
+  const worker = factoryWorker(params.factory, params.repo.repoFullName, "integration-review");
+  const provenance = worker && params.factory ? factoryProvenance(params.factory, worker) : undefined;
   const token = params.github.currentTokenForRepo(params.repo.repoFullName);
   if (!token) throw new Error(`No GitHub installation token available for ${params.repo.repoFullName}`);
   const checkId = await params.github.createCheckRun(params.repo.repoFullName, {
@@ -196,6 +200,8 @@ export async function executeIntegrationReview(params: {
       } = prepared.context;
       const context: ReviewContext = {
         ...baseContext,
+        ...(worker ? { factoryWorker: worker } : {}),
+        ...(provenance ? { factoryProvenance: provenance } : {}),
         prompt,
         nativeReviewPrompt: prompt,
         developerInstructions: prompt,
@@ -209,7 +215,7 @@ export async function executeIntegrationReview(params: {
         conclusion: success ? "success" : "failure",
         title: success ? "Integration preserved approved feature" : "Integration changed approved feature",
         summary: verdict.verdict_reason,
-        text: findings || verdict.walkthrough || verdict.verdict_reason,
+        text: [findings || verdict.walkthrough || verdict.verdict_reason, provenance].filter(Boolean).join("\n\n"),
       });
     } finally {
       await prepared.dispose();

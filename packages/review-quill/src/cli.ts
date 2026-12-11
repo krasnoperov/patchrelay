@@ -1,3 +1,4 @@
+import { inspectFactoryCommand } from "./generated/factory-config.ts";
 import {
   defaultRunCommand,
   type CommandRunner,
@@ -104,6 +105,9 @@ export async function runCli(args: string[], options?: RunCliOptions): Promise<n
     }
 
     switch (command) {
+      case "factory":
+        writeOutput(stdout, inspectFactoryCommand(parsed.positionals, parsed.flags));
+        return 0;
       case "serve": {
         const configPath = parseConfigPath(args.slice(1)) ?? process.env.REVIEW_QUILL_CONFIG ?? getDefaultConfigPath();
         const { startServer } = await import("./server.ts");

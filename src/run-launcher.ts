@@ -1,3 +1,4 @@
+import { factoryWorker, factoryProvenance } from "./generated/factory-config.ts";
 import type { Logger } from "pino";
 import { setTimeout as delay } from "node:timers/promises";
 import type { GitHubAppBotIdentity } from "./github-app-token.ts";
@@ -100,8 +101,14 @@ export function shouldReuseIssueThread(params: {
   existingThreadId?: string | undefined;
   compactThread: boolean;
   resumeThread: boolean;
+  previousPrompt?: string | undefined;
+  workerHash?: string | undefined;
 }): boolean {
-  return Boolean(params.existingThreadId) && !params.compactThread && params.resumeThread;
+  const profiled = params.previousPrompt?.startsWith("Factory configuration:") === true;
+  const sameWorker = params.workerHash
+    ? profiled && params.previousPrompt?.split("\n", 4)[3] === `Worker profile: ${params.workerHash}`
+    : !profiled;
+  return sameWorker && Boolean(params.existingThreadId) && !params.compactThread && params.resumeThread;
 }
 
 export function shouldFreshenWorktreeBeforeLaunch(params: {
@@ -289,7 +296,9 @@ export class RunLauncher {
       ...(promptLayer ? { promptLayer } : {}),
     });
 
-    return { prompt, branchName, worktreePath };
+    const worker = factoryWorker(this.config.factory, params.project.github?.repoFullName, params.runType);
+    const provenance = worker && this.config.factory ? factoryProvenance(this.config.factory, worker) : undefined;
+    return { prompt: provenance ? `${provenance}\n\n${prompt}` : prompt, branchName, worktreePath };
   }
 
   claimRun(params: {
@@ -469,13 +478,18 @@ export class RunLauncher {
       const resumeThread = params.runType === "collaboration"
         ? params.resumeThread && previousRun?.runType === "collaboration"
         : params.resumeThread;
-      const reuseIssueThread = shouldReuseIssueThread({ existingThreadId: params.issue.threadId, compactThread, resumeThread });
+      const worker = factoryWorker(this.config.factory, params.project.github?.repoFullName, params.runType);
+      const threadRun = params.issue.threadId ? this.db.runs.getRunByThreadId(params.issue.threadId) : undefined;
+      const reuseIssueThread = shouldReuseIssueThread({
+        existingThreadId: params.issue.threadId, compactThread, resumeThread,
+        previousPrompt: threadRun?.promptText, workerHash: worker?.hash,
+      });
       if (reuseIssueThread) {
         threadId = params.issue.threadId!;
       } else {
         const thread = params.runType === "collaboration"
           ? await this.codex.startThreadForCollaboration(params.worktreePath)
-          : await this.codex.startThread({ cwd: params.worktreePath });
+          : await this.codex.startThread({ cwd: params.worktreePath, ...(worker ? { worker } : {}) });
         threadId = thread.id;
         createdThreadForRun = true;
         this.db.issueSessions.commitIssueState({
@@ -491,7 +505,7 @@ export class RunLauncher {
 
       try {
         if (reuseIssueThread) {
-          await this.codex.resumeThread(threadId, params.worktreePath);
+          await this.codex.resumeThread(threadId, params.worktreePath, worker);
         }
         const turn = await startTurnAfterInitialGoal({
           codex: this.codex,
@@ -510,7 +524,7 @@ export class RunLauncher {
           this.logger.info({ issueKey: params.issue.issueKey, staleThreadId: threadId }, "Thread is stale, retrying with fresh thread");
           const thread = params.runType === "collaboration"
             ? await this.codex.startThreadForCollaboration(params.worktreePath)
-            : await this.codex.startThread({ cwd: params.worktreePath });
+            : await this.codex.startThread({ cwd: params.worktreePath, ...(worker ? { worker } : {}) });
           threadId = thread.id;
           createdThreadForRun = true;
           this.db.issueSessions.commitIssueState({

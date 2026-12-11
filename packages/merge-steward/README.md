@@ -131,3 +131,5 @@ Neither service calls the other's API.
 - [docs/github-queue-contract.md](https://github.com/krasnoperov/patchrelay/blob/main/docs/github-queue-contract.md) — shared GitHub artifacts
 - [docs/design-docs/merge-steward.md](https://github.com/krasnoperov/patchrelay/blob/main/docs/design-docs/merge-steward.md) — design rationale
 - [README.md](https://github.com/krasnoperov/patchrelay/blob/main/README.md) — the three-service stack overview
+
+Optional [factory worker profiles](../../docs/factory-profiles.md) use a pinned Git definition. Run `merge-steward factory inspect --repo-path <checkout> --commit <sha>` to inspect it before activation.

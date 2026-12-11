@@ -1,3 +1,4 @@
+import { factoryWorker, factoryProvenance } from "./generated/factory-config.ts";
 import type { Logger } from "pino";
 import type {
   PullRequestSummary,
@@ -482,6 +483,7 @@ export class ReviewQuillService {
    * other than the in-flight dedup in `dispatchReview`.
    */
   private async discoverRepo(repo: ReviewQuillRepositoryConfig): Promise<void> {
+    const worker = factoryWorker(this.config.factory, repo.repoFullName, "feature-review");
     const prs = await this.github.listOpenPullRequests(repo.repoFullName);
     const pendingForRepo: ReviewQuillPendingReview[] = [];
     await this.reconciler.reconcileClosedPullRequestAttempts(repo, prs);
@@ -531,6 +533,7 @@ export class ReviewQuillService {
           store: this.store,
           github: this.github,
           logger: this.logger,
+          ...(worker ? { workerHash: worker.hash } : {}),
         });
         if (result.kind === "carried_forward") {
           needsExecution = false;
@@ -636,6 +639,7 @@ export class ReviewQuillService {
             repo,
             pr,
             candidate,
+            ...(this.config.factory ? { factory: this.config.factory } : {}),
             prompting: this.config.prompting,
             ...(this.reviewerLogin ? { reviewerLogin: this.reviewerLogin } : {}),
           });
@@ -704,7 +708,8 @@ export class ReviewQuillService {
       }, "Skipping review execution during Codex capacity pause");
       return;
     }
-    let promptFingerprint = buildPromptFingerprint(pr);
+    const worker = factoryWorker(this.config.factory, repo.repoFullName, "feature-review");
+    let promptFingerprint = buildPromptFingerprint(pr, [], worker?.hash);
     const existingInputChanged = existingAttempt !== undefined
       && existingAttempt.prBaseSha !== pr.baseSha;
     let priorThreadCandidate: PriorReviewThreadCandidate | undefined;
@@ -716,6 +721,7 @@ export class ReviewQuillService {
       promptFingerprint = buildPromptFingerprint(
         pr,
         buildPullRequestConversationClaims(conversationComments, pr.authorLogin),
+        worker?.hash,
       );
       // An approval is the durable review baseline. Later review claims are
       // included in the current prompt, but a fresh declined attempt must not
@@ -821,7 +827,7 @@ export class ReviewQuillService {
         return;
       }
       this.store.updateAttempt(attempt.id, {
-        promptFingerprint: buildPromptFingerprint(preflightPr),
+        promptFingerprint: buildPromptFingerprint(preflightPr, [], worker?.hash),
       });
       if (preflightPr.title && attempt.prTitle !== preflightPr.title) {
         this.store.setAttemptTitle(attempt.id, preflightPr.title);
@@ -842,6 +848,7 @@ export class ReviewQuillService {
         logger: this.logger,
         selfLogin: this.reviewerLogin,
         ...(priorThreadCandidate ? { priorThread: priorThreadCandidate } : {}),
+        ...(worker ? { workerHash: worker.hash } : {}),
         ...(preparedChange ? {
           materialized: {
             workspace: preparedChange.workspace,
@@ -860,6 +867,7 @@ export class ReviewQuillService {
       const reviewedPromptFingerprint = buildPromptFingerprint(
         prepared.context.pr,
         prepared.context.promptContext.conversationClaims,
+        worker?.hash,
       );
       this.store.updateAttempt(attempt.id, {
         promptFingerprint: reviewedPromptFingerprint,
@@ -890,7 +898,10 @@ export class ReviewQuillService {
         timing?.beginCodexReview();
         let codexReviewCompleted = false;
         try {
-          result = await this.runner.review(prepared.context, {
+          result = await this.runner.review({
+            ...prepared.context,
+            ...(worker && this.config.factory ? { factoryWorker: worker, factoryProvenance: factoryProvenance(this.config.factory, worker) } : {}),
+          }, {
             ...(signal ? { signal } : {}),
             onThreadProgress: ({ threadId, turnId }) => {
               this.store.updateAttempt(attempt.id, {
@@ -956,7 +967,7 @@ export class ReviewQuillService {
         currentConversationComments,
         currentPr.authorLogin,
       );
-      const currentPromptFingerprint = buildPromptFingerprint(currentPr, currentConversationClaims);
+      const currentPromptFingerprint = buildPromptFingerprint(currentPr, currentConversationClaims, worker?.hash);
       if (currentPromptFingerprint !== reviewedPromptFingerprint) {
         this.store.updateAttempt(attempt.id, {
           status: "cancelled",

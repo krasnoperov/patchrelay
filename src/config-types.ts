@@ -1,3 +1,4 @@
+import type { FactoryDefinition } from "./generated/factory-config.ts";
 import type { RunType } from "./run-type.ts";
 import type { SecretSource } from "./resolve-secret.ts";
 import type { ProjectConfig } from "./workflow-types.ts";
@@ -54,6 +55,7 @@ export interface PatchRelayPromptingConfig {
 }
 
 export interface AppConfig {
+  factory?: FactoryDefinition;
   server: {
     bind: string;
     port: number;

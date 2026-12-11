@@ -1,3 +1,4 @@
+import { factoryWorker, factoryProvenance } from "../generated/factory-config.ts";
 import type { Logger } from "pino";
 import { loadReviewQuillRepoPrompting } from "../customization.ts";
 import { buildDiffContext } from "../diff-context/index.ts";
@@ -91,7 +92,9 @@ export async function runEvalCase(params: {
   const pr = buildPullRequest(evalCase);
   const guidanceDocs = await loadRepoGuidanceDocs(workspace.worktreePath, evalCase.reviewDocs, [evalCase.title, evalCase.body]);
   const repoCustomization = loadReviewQuillRepoPrompting({ repoRoot: workspace.worktreePath, logger: params.logger });
+  const worker = factoryWorker(params.config.factory, params.repository.repoFullName, "feature-review");
   const baseContext = {
+    ...(worker && params.config.factory ? { factoryWorker: worker, factoryProvenance: factoryProvenance(params.config.factory, worker) } : {}),
     workspaceMode: "checkout" as const,
     workspace,
     repo: params.repository,

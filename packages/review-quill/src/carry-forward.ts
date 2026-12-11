@@ -45,6 +45,7 @@ interface CarryForwardDeps {
   store: SqliteStore;
   github: GitHubClient;
   logger: Logger;
+  workerHash?: string;
 }
 
 export async function revalidateCarryForwardInput(
@@ -144,7 +145,7 @@ export async function republishCarryForward(
   candidate: ReviewAttemptRecord,
   identity: ChangeIdentity,
   deps: CarryForwardDeps,
-  promptFingerprint = buildPromptFingerprint(pr),
+  promptFingerprint = buildPromptFingerprint(pr, [], deps.workerHash),
 ): Promise<ReviewAttemptRecord> {
   if (!candidate.reviewBody || !candidate.reviewEvent) {
     throw new Error(`republishCarryForward requires reviewBody and reviewEvent (attempt ${candidate.id})`);
@@ -231,7 +232,7 @@ export async function tryCarryForward(
     throw error;
   }
   const conversationClaims = buildPullRequestConversationClaims(conversationComments, pr.authorLogin);
-  const promptFingerprint = buildPromptFingerprint(pr, conversationClaims);
+  const promptFingerprint = buildPromptFingerprint(pr, conversationClaims, deps.workerHash);
   const candidate = lookupCarryForwardCandidate(repo, pr.number, identity, deps.store, promptFingerprint);
   if (!candidate || !candidate.reviewBody || !candidate.reviewEvent) {
     return { kind: "no_candidate", prepared: computed };
@@ -264,6 +265,7 @@ export async function tryCarryForward(
     const currentPromptFingerprint = buildPromptFingerprint(
       revalidation.currentPr,
       currentConversationClaims,
+      deps.workerHash,
     );
     if (currentPromptFingerprint !== promptFingerprint) {
       deps.logger.info({

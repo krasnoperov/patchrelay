@@ -1,7 +1,7 @@
 {
   "name": "merge-steward",
   "version": "0.35.4",
-  "description": "Serial merge queue for GitHub — rebase, CI-gate, and merge PRs one at a time",
+  "description": "Serial merge queue for GitHub \u2014 rebase, CI-gate, and merge PRs one at a time",
   "type": "module",
   "repository": {
     "type": "git",
@@ -35,12 +35,12 @@
     "merge-steward": "dist/index.js"
   },
   "scripts": {
-    "dev": "node --watch --experimental-transform-types src/index.ts",
+    "dev": "node ../../scripts/sync-factory-config.mjs && node --watch --experimental-transform-types src/index.ts",
     "prepack": "pnpm build",
-    "build": "rm -rf dist && tsgo -p tsconfig.json && chmod +x dist/index.js",
+    "build": "node ../../scripts/sync-factory-config.mjs && rm -rf dist && tsgo -p tsconfig.json && chmod +x dist/index.js",
     "start": "node dist/index.js serve",
-    "typecheck": "tsgo -p tsconfig.json --noEmit",
-    "test": "node --experimental-transform-types --test 'test/**/*.test.ts'",
+    "typecheck": "node ../../scripts/sync-factory-config.mjs && tsgo -p tsconfig.json --noEmit",
+    "test": "node ../../scripts/sync-factory-config.mjs && node --experimental-transform-types --test 'test/**/*.test.ts'",
     "test:scenarios": "node --experimental-transform-types --test 'test/scenarios/*.test.ts'",
     "test:property": "node --experimental-transform-types --test 'test/property/*.test.ts'"
   },
@@ -50,6 +50,7 @@
     "ink": "^7.1.1",
     "pino": "^10.3.1",
     "react": "^19.2.8",
+    "yaml": "^2.9.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
