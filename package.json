@@ -4,12 +4,6 @@
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.34.5",
-  "pnpm": {
-    "overrides": {
-      "fast-uri": "3.1.6",
-      "find-my-way": "9.9.0"
-    }
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/krasnoperov/patchrelay.git"
@@ -53,22 +47,22 @@
     "test:factory:browser": "pnpm build:factory && playwright test --config web/factory/playwright.config.ts"
   },
   "dependencies": {
-    "fastify": "^5.12.1",
-    "fastify-raw-body": "^6.0.1",
+    "fastify": "^5.12.10",
+    "fastify-raw-body": "^6.0.3",
     "ink": "^7.1.1",
-    "pino": "^10.3.1",
-    "pino-logfmt": "^1.1.5",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "zod": "^4.4.3"
+    "pino": "^10.4.0",
+    "pino-logfmt": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
-    "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "@typescript/native-preview": "7.0.0-dev.20260527.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "esbuild": "^0.28.2",
-    "oxlint": "^1.80.0"
+    "oxlint": "^1.99.0"
   }
 }

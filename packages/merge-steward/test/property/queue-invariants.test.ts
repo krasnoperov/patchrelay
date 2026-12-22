@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { Harness, type SimPR } from "../harness.ts";
 
 /** PR with a unique file (no conflicts). */
